@@ -1,0 +1,38 @@
+use std::io::falling_edge;
+//use second_spade::gowin;
+
+struct Counter {
+  value: uint<8>,
+  debounce: bool,
+}
+
+fn new_counter() -> Counter {
+  Counter$(
+    value: 0xA3,
+    debounce: false
+  )
+}
+
+impl Counter {
+  fn update(self, button_pressed: bool) -> Counter {
+    let new_value = if button_pressed && !self.debounce {
+      trunc(self.value + 1)
+    } else {
+      self.value
+    };
+
+    Counter$(
+      value: new_value,
+      debounce: button_pressed
+    )
+  }
+}
+
+#[no_mangle(all)]
+entity main(sys_rst: bool, sys_button: bool, led: inv &uint<8>) {
+  let clk: clock = inst gowin::oscilator::<100>();
+  let rst = inst falling_edge(clk, sys_rst);
+  let button = inst falling_edge(clk, sys_button);
+  reg(clk) counter: Counter reset(rst: new_counter()) = counter.update(button);
+  set led = &~counter.value;
+}

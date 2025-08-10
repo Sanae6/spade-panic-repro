@@ -1,0 +1,14 @@
+use std::ports::new_mut_wire;
+use std::ports::read_mut_wire;
+use std::conv::bool_to_clock;
+
+#[no_mangle(all)]
+extern entity OSC<#uint FREQ_DIV>(OSCOUT: inv &bool);
+
+entity oscilator<#uint FREQ_DIV>() -> clock {
+  let clk_osc: inv &bool = inst new_mut_wire();
+  inst OSC::<FREQ_DIV>(clk_osc);
+  unsafe {
+    inst bool_to_clock(inst read_mut_wire(clk_osc))
+  }
+}
